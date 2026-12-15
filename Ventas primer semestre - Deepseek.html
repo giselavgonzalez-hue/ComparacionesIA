@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Ventas Primer Semestre — Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #F3F2F1;
+    color: #252423;
+    padding: 16px;
+    overflow-x: hidden;
+  }
+  .dashboard { max-width: 1400px; margin: 0 auto; }
+
+  /* ===== HEADER ===== */
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(90deg, #12239E 0%, #118DFF 50%, #12239E 100%);
+    background-size: 200% 100%;
+    color: white; padding: 18px 24px; border-radius: 8px;
+    margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    animation: slideDown .7s cubic-bezier(.22,1,.36,1) both,
+               gradientShift 8s ease infinite 1s;
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes gradientShift {
+    0%,100% { background-position: 0% 50%; }
+    50%     { background-position: 100% 50%; }
+  }
+  .header h1 { font-size: 22px; font-weight: 600; }
+  .header .filtro {
+    background: rgba(255,255,255,.18); padding: 6px 14px;
+    border-radius: 20px; font-size: 13px;
+    animation: pulse 2.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,255,255,.4); }
+    50%     { box-shadow: 0 0 0 8px rgba(255,255,255,0); }
+  }
+
+  /* ===== GRID ===== */
+  .grid { display: grid; gap: 16px; }
+  .kpis { grid-template-columns: repeat(5, 1fr); }
+  .row2 { grid-template-columns: 1fr 1fr; }
+  .row3 { grid-template-columns: 1fr 1fr; }
+  .row4 { grid-template-columns: 1.4fr 1fr; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: #FFFFFF; border-radius: 8px; padding: 18px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    transition: transform .25s ease, box-shadow .25s ease;
+    opacity: 0;
+    animation: fadeUp .6s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0,0,0,.14);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .kpis .card:nth-child(1) { animation-delay: .15s; }
+  .kpis .card:nth-child(2) { animation-delay: .25s; }
+  .kpis .card:nth-child(3) { animation-delay: .35s; }
+  .kpis .card:nth-child(4) { animation-delay: .45s; }
+  .kpis .card:nth-child(5) { animation-delay: .55s; }
+  .row2 .card:nth-child(1) { animation-delay: .65s; }
+  .row2 .card:nth-child(2) { animation-delay: .75s; }
+  .row3 .card:nth-child(1) { animation-delay: .85s; }
+  .row3 .card:nth-child(2) { animation-delay: .95s; }
+  .row4 .card:nth-child(1) { animation-delay: 1.05s; }
+  .row4 .card:nth-child(2) { animation-delay: 1.15s; }
+
+  .card h3 {
+    font-size: 13px; font-weight: 600; color: #605E5C;
+    text-transform: uppercase; letter-spacing: .5px; margin-bottom: 12px;
+  }
+
+  /* ===== KPI ===== */
+  .kpi { display: flex; flex-direction: column; gap: 6px; }
+  .kpi .label { font-size: 12px; color: #605E5C; text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .value {
+    font-size: 24px; font-weight: 700; color: #252423;
+    font-variant-numeric: tabular-nums;
+    transition: color .3s ease;
+  }
+  .kpi:hover .value { color: #118DFF; }
+  .kpi .sub { font-size: 12px; color: #605E5C; }
+  .kpi .sub.pos { color: #107C10; }
+  .kpi .sub.neg { color: #D13438; }
+  .kpi .icon {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; margin-bottom: 4px;
+    transition: transform .3s ease;
+  }
+  .kpi:hover .icon { transform: scale(1.15) rotate(-8deg); }
+
+  /* ===== TABLE ===== */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 10px 8px; font-weight: 600;
+    color: #605E5C; border-bottom: 2px solid #E1DFDD; font-size: 12px;
+    text-transform: uppercase; letter-spacing: .4px;
+  }
+  td { padding: 10px 8px; border-bottom: 1px solid #F3F2F1; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr {
+    transition: background .2s ease;
+    opacity: 0;
+    animation: rowIn .4s ease forwards;
+  }
+  tbody tr:nth-child(1) { animation-delay: 1.2s; }
+  tbody tr:nth-child(2) { animation-delay: 1.3s; }
+  tbody tr:nth-child(3) { animation-delay: 1.4s; }
+  tbody tr:nth-child(4) { animation-delay: 1.5s; }
+  tbody tr:nth-child(5) { animation-delay: 1.6s; }
+  tbody tr:nth-child(6) { animation-delay: 1.7s; }
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  tbody tr:hover { background: #F3F9FF; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pos { color: #107C10; font-weight: 600; }
+  .neg { color: #D13438; font-weight: 600; }
+
+  /* ===== INSIGHTS ===== */
+  .insight {
+    display: flex; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid #F3F2F1; font-size: 13px; line-height: 1.4;
+    opacity: 0;
+    animation: slideIn .5s ease forwards;
+  }
+  .insight:nth-child(2) { animation-delay: 1.25s; }
+  .insight:nth-child(3) { animation-delay: 1.35s; }
+  .insight:nth-child(4) { animation-delay: 1.45s; }
+  .insight:nth-child(5) { animation-delay: 1.55s; }
+  .insight:nth-child(6) { animation-delay: 1.65s; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-15px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .insight:last-child { border-bottom: none; }
+  .insight .bullet {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #118DFF; margin-top: 6px; flex-shrink: 0;
+    transition: transform .3s ease, box-shadow .3s ease;
+  }
+  .insight:hover .bullet {
+    transform: scale(1.4);
+    box-shadow: 0 0 0 4px rgba(17,141,255,.2);
+  }
+
+  /* ===== CHARTS ===== */
+  .chart-box { position: relative; height: 280px; }
+  .chart-box.small { height: 260px; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 1024px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .row2, .row3, .row4 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="dashboard">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>📊 Ventas Primer Semestre</h1>
+    <div class="filtro">Enero – Junio 2024</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid kpis" style="margin-bottom:16px;">
+    <div class="card kpi">
+      <div class="icon" style="background:#E7F3FF;color:#118DFF;">💰</div>
+      <div class="label">Ventas Totales</div>
+      <div class="value" data-count="100850000" data-format="millions">$0,00M</div>
+      <div class="sub">Acumulado ene–jun</div>
+    </div>
+    <div class="card kpi">
+      <div class="icon" style="background:#EAF6EA;color:#107C10;">📈</div>
+      <div class="label">Promedio Mensual</div>
+      <div class="value" data-count="16808333" data-format="millions">$0,00M</div>
+      <div class="sub">Total / 6 meses</div>
+    </div>
+    <div class="card kpi">
+      <div class="icon" style="background:#FFF4E5;color:#FFA500;">🏆</div>
+      <div class="label">Mejor Mes</div>
+      <div class="value">Mayo</div>
+      <div class="sub pos">$26,50M · 26,3%</div>
+    </div>
+    <div class="card kpi">
+      <div class="icon" style="background:#FDECEC;color:#D13438;">📉</div>
+      <div class="label">Peor Mes</div>
+      <div class="value">Enero</div>
+      <div class="sub neg">$10,00M · 9,9%</div>
+    </div>
+    <div class="card kpi">
+      <div class="icon" style="background:#E7F3FF;color:#118DFF;">⚡</div>
+      <div class="label">Mayor Variación</div>
+      <div class="value">+150%</div>
+      <div class="sub pos">Feb vs Ene</div>
+    </div>
+  </div>
+
+  <!-- Row 2 -->
+  <div class="grid row2" style="margin-bottom:16px;">
+    <div class="card">
+      <h3>Ventas por Mes</h3>
+      <div class="chart-box"><canvas id="colChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Tendencia Mensual</h3>
+      <div class="chart-box"><canvas id="lineChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 3 -->
+  <div class="grid row3" style="margin-bottom:16px;">
+    <div class="card">
+      <h3>Participación por Mes</h3>
+      <div class="chart-box"><canvas id="donutChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Acumulado Semestral (Cascada)</h3>
+      <div class="chart-box"><canvas id="waterfallChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 4 -->
+  <div class="grid row4">
+    <div class="card">
+      <h3>Variación Mes a Mes (MoM)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Mes</th>
+            <th class="num">Ventas</th>
+            <th class="num">Δ vs anterior</th>
+            <th class="num">% Var</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Enero</td><td class="num">$10.000.000</td><td class="num">—</td><td class="num">—</td></tr>
+          <tr><td>Febrero</td><td class="num">$25.000.000</td><td class="num pos">+$15.000.000</td><td class="num pos">+150,0%</td></tr>
+          <tr><td>Marzo</td><td class="num">$12.000.000</td><td class="num neg">-$13.000.000</td><td class="num neg">-52,0%</td></tr>
+          <tr><td>Abril</td><td class="num">$11.000.000</td><td class="num neg">-$1.000.000</td><td class="num neg">-8,3%</td></tr>
+          <tr><td>Mayo</td><td class="num">$26.500.000</td><td class="num pos">+$15.500.000</td><td class="num pos">+140,9%</td></tr>
+          <tr><td>Junio</td><td class="num">$16.350.000</td><td class="num neg">-$10.150.000</td><td class="num neg">-38,3%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>💡 Insights Clave</h3>
+      <div class="insight"><div class="bullet"></div><div><b>Alta estacionalidad:</b> febrero y mayo concentran el <b>49,9%</b> de las ventas totales.</div></div>
+      <div class="insight"><div class="bullet"></div><div><b>Volatilidad elevada:</b> coeficiente de variación ≈ <b>49%</b>, demanda irregular.</div></div>
+      <div class="insight"><div class="bullet"></div><div><b>Recuperación en mayo:</b> récord del semestre con <b>$26,5M</b> tras dos meses de caída.</div></div>
+      <div class="insight"><div class="bullet"></div><div><b>Junio cede:</b> -38,3% vs mayo, pero sigue sobre el promedio mensual.</div></div>
+      <div class="insight"><div class="bullet"></div><div><b>Meses críticos:</b> enero y abril → revisar estrategia comercial y campañas.</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ DATA ============
+const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio'];
+const ventas = [10000000, 25000000, 12000000, 11000000, 26500000, 16350000];
+const total = ventas.reduce((a,b)=>a+b,0);
+
+const fmt = v => '$' + (v/1e6).toFixed(2) + 'M';
+
+const azul = '#118DFF';
+const azulOscuro = '#12239E';
+const verde = '#107C10';
+const rojo = '#D13438';
+const grises = ['#118DFF','#12239E','#6B9BFF','#9DC3FF','#FFA500','#107C10'];
+
+// ============ CONTADORES ANIMADOS ============
+function animateCounter(el) {
+  const target = parseFloat(el.dataset.count);
+  const format = el.dataset.format;
+  const duration = 1400;
+  const start = performance.now();
+
+  function tick(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 4);
+    const current = target * eased;
+
+    if (format === 'millions') {
+      el.textContent = '$' + (current / 1e6).toFixed(2).replace('.', ',') + 'M';
+    } else {
+      el.textContent = current.toLocaleString('es-AR');
+    }
+
+    if (progress < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+document.querySelectorAll('.value[data-count]').forEach((el, i) => {
+  setTimeout(() => animateCounter(el), 300 + i * 100);
+});
+
+// ============ CHART.JS DEFAULTS ============
+Chart.defaults.font.family = "'Segoe UI', Tahoma, sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#605E5C';
+
+const commonOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: {
+    duration: 1400,
+    easing: 'easeOutQuart',
+    delay: (ctx) => ctx.dataIndex * 80
+  },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: 'rgba(18,35,158,.95)',
+      padding: 10,
+      cornerRadius: 6,
+      titleFont: { size: 13, weight: '600' },
+      bodyFont: { size: 12 },
+      displayColors: false
+    }
+  }
+};
+
+// ============ 1. COLUMNAS ============
+new Chart(document.getElementById('colChart'), {
+  type: 'bar',
+  data: {
+    labels: meses,
+    datasets: [{
+      label: 'Ventas',
+      data: ventas,
+      backgroundColor: ventas.map((v,i)=> i===4 ? '#FFA500' : (i===0 ? '#9DC3FF' : azul)),
+      borderRadius: 6,
+      hoverBackgroundColor: azulOscuro
+    }]
+  },
+  options: {
+    ...commonOptions,
+    plugins: {
+      ...commonOptions.plugins,
+      tooltip: {
+        ...commonOptions.plugins.tooltip,
+        callbacks: { label: c => fmt(c.parsed.y) }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: { callback: v => '$' + (v/1e6) + 'M' },
+        grid: { color: '#F3F2F1' }
+      },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// ============ 2. LÍNEA ============
+new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: meses,
+    datasets: [{
+      label: 'Ventas',
+      data: ventas,
+      borderColor: azulOscuro,
+      backgroundColor: 'rgba(17,141,255,.12)',
+      borderWidth: 3,
+      tension: 0.35,
+      fill: true,
+      pointBackgroundColor: azul,
+      pointBorderColor: '#fff',
+      pointBorderWidth: 2,
+      pointRadius: 6,
+      pointHoverRadius: 9,
+      pointHoverBackgroundColor: '#FFA500'
+    }]
+  },
+  options: {
+    ...commonOptions,
+    plugins: {
+      ...commonOptions.plugins,
+      tooltip: {
+        ...commonOptions.plugins.tooltip,
+        callbacks: { label: c => fmt(c.parsed.y) }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: { callback: v => '$' + (v/1e6) + 'M' },
+        grid: { color: '#F3F2F1' }
+      },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// ============ 3. DONUT ============
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: meses,
+    datasets: [{
+      data: ventas,
+      backgroundColor: grises,
+      borderColor: '#fff',
+      borderWidth: 3,
+      hoverOffset: 12
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '62%',
+    animation: {
+      animateRotate: true,
+      animateScale: true,
+      duration: 1500,
+      easing: 'easeOutQuart'
+    },
+    plugins: {
+      legend: {
+        position: 'right',
+        labels: { boxWidth: 12, font: { size: 12 }, padding: 12 }
+      },
+      tooltip: {
+        backgroundColor: 'rgba(18,35,158,.95)',
+        padding: 10,
+        cornerRadius: 6,
+        callbacks: {
+          label: c => {
+            const pct = (c.parsed / total * 100).toFixed(1);
+            return `${c.label}: ${fmt(c.parsed)} (${pct}%)`;
+          }
+        }
+      }
+    }
+  }
+});
+
+// ============ 4. CASCADA ============
+const deltas = ventas.map((v,i) => i===0 ? v : v - ventas[i-1]);
+const baseData = [];
+let running = 0;
+deltas.forEach((d,i) => {
+  if (i === 0) { baseData.push(0); running = d; }
+  else if (d >= 0) { baseData.push(running); running += d; }
+  else { baseData.push(running + d); running += d; }
+});
+
+new Chart(document.getElementById('waterfallChart'), {
+  type: 'bar',
+  data: {
+    labels: meses,
+    datasets: [
+      {
+        label: 'base',
+        data: baseData,
+        backgroundColor: 'transparent',
+        stack: 'w'
+      },
+      {
+        label: 'Variación',
+        data: deltas.map(d => Math.abs(d)),
+        backgroundColor: deltas.map(d => d >= 0 ? verde : rojo),
+        borderRadius: 4,
+        stack: 'w',
+        hoverBackgroundColor: deltas.map(d => d >= 0 ? '#0C5C0C' : '#A6282B')
+      }
+    ]
+  },
+  options: {
+    ...commonOptions,
+    plugins: {
+      ...commonOptions.plugins,
+      tooltip: {
+        ...commonOptions.plugins.tooltip,
+        callbacks: {
+          label: c => {
+            if (c.dataset.label === 'base') return null;
+            const i = c.dataIndex;
+            return `${meses[i]}: ${deltas[i] >= 0 ? '+' : '-'}${fmt(Math.abs(deltas[i]))}`;
+          }
+        }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: { callback: v => '$' + (v/1e6) + 'M' },
+        grid: { color: '#F3F2F1' }
+      },
+      x: { stacked: true, grid: { display: false } }
+    }
+  }
+});
+</script>
+</body>
+</html>
